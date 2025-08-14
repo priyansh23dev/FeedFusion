@@ -17,6 +17,7 @@ import Icon from 'react-native-vector-icons/MaterialIcons';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useSelector, useDispatch } from 'react-redux';
 import { addComment, deleteComment, fetchComments, setEditingComment, updateComment } from '../store/slices/commentSlice';
+import { fonts } from '../utils/fontsconfig';
 // import {
 //   fetchComments,
 //   addComment,
@@ -339,25 +340,28 @@ const styles = StyleSheet.create({
   },
   username: {
     fontSize: 16,
-    fontWeight: '600',
     color: '#fff',
+    fontFamily:fonts.normal
   },
   postTime: {
     fontSize: 12,
     color: 'rgba(255, 255, 255, 0.5)',
     marginTop: 2,
+    fontFamily:fonts.normal
   },
   title: {
     fontSize: 20,
-    fontWeight: 'bold',
     color: '#fff',
     marginBottom: 12,
+    fontFamily:fonts.medium
   },
   body: {
     fontSize: 16,
     color: 'rgba(255, 255, 255, 0.8)',
     lineHeight: 24,
     marginBottom: 16,
+    fontFamily:fonts.medium
+
   },
   reactionContainer: {
     flexDirection: 'row',
@@ -385,8 +389,9 @@ const styles = StyleSheet.create({
   },
   commentsTitle: {
     fontSize: 18,
-    fontWeight: 'bold',
+
     color: '#fff',
+    fontFamily:fonts.medium
   },
   addCommentButton: {
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
@@ -395,6 +400,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     justifyContent: 'center',
     alignItems: 'center',
+    fontFamily:fonts.medium
   },
   commentCard: {
     backgroundColor: 'rgba(255, 255, 255, 0.05)',

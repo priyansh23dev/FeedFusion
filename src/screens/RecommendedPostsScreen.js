@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -10,12 +10,10 @@ import {
   Image
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-// import { useGetPostsQuery, useSearchPostsQuery } from '../services/api/postApi';
 import { useDispatch, useSelector } from 'react-redux';
 import { addToHistory } from '../store/slices/searchHistorySlice';
 import { useGetPostsQuery, useSearchPostsQuery } from '../store/postApi';
-import BottomBar from '../utils/BottomBar';
-// import { addToHistory } from '../store/slices/searchHistorySlice';
+import { fonts } from '../utils/fontsconfig';
 
 const RecommendedPostsScreen = ({ navigation }) => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -23,32 +21,33 @@ const RecommendedPostsScreen = ({ navigation }) => {
   const dispatch = useDispatch();
   const searchHistory = useSelector(state => state.searchHistory.history);
 
-  // Fetch all posts for recommendations
+
   const { 
     data: allPosts, 
     isLoading: isLoadingPosts 
   } = useGetPostsQuery({ limit: 100, skip: 0 });
 
-  // Search functionality
+ 
   const { 
     data: searchResults, 
     isFetching: isSearching 
   } = useSearchPostsQuery(searchQuery, { skip: !searchQuery });
 
-  // Get recommended posts
-  const getRecommendedPosts = () => {
+
+  const recommendedPosts = useMemo(() => {
     if (!allPosts?.posts) return [];
     
-    // Simple recommendation algorithm - can be enhanced
     return [...allPosts.posts]
-      .sort((a, b) => b.reactions.likes - a.reactions.likes) // Most liked first
-      .slice(0, 15); // Top 15 posts
-  };
+      .sort((a, b) => b.reactions.likes - a.reactions.likes)
+      .slice(0, 15);
+  }, [allPosts]);
 
-  const recommendedPosts = getRecommendedPosts();
-  const postsToShow = searchQuery ? searchResults?.posts || [] : recommendedPosts;
 
-  // Handle search with debounce
+  const postsToShow = useMemo(() => (
+    searchQuery ? searchResults?.posts || [] : recommendedPosts
+  ), [searchQuery, searchResults, recommendedPosts]);
+
+
   useEffect(() => {
     const timer = setTimeout(() => {
       if (searchQuery) {
@@ -60,9 +59,10 @@ const RecommendedPostsScreen = ({ navigation }) => {
     }, 500);
     
     return () => clearTimeout(timer);
-  }, [searchQuery]);
+  }, [searchQuery, dispatch]);
 
-  const renderPostItem = ({ item }) => (
+  // Memoized render item function
+  const renderPostItem = useCallback(({ item }) => (
     <TouchableOpacity 
       style={styles.postCard}
       onPress={() => navigation.navigate('PostDetail', { postId: item.id })}
@@ -94,7 +94,35 @@ const RecommendedPostsScreen = ({ navigation }) => {
         </View>
       </View>
     </TouchableOpacity>
-  );
+  ), [navigation]);
+
+
+  const keyExtractor = useCallback(item => item.id.toString(), []);
+
+  // Memoized search history items
+  const historyItems = useMemo(() => (
+    searchHistory.slice(0, 5).map((item, index) => (
+      <TouchableOpacity 
+        key={`${item}-${index}`}
+        style={styles.historyItem}
+        onPress={() => {
+          setSearchQuery(item);
+          setShowSearchResults(true);
+        }}
+      >
+        <Text style={styles.historyText}>{item}</Text>
+      </TouchableOpacity>
+    ))
+  ), [searchHistory]);
+
+  // Memoized empty component
+  const emptyComponent = useMemo(() => (
+    <Text style={styles.emptyText}>
+      {searchQuery 
+        ? 'No posts found matching your search' 
+        : 'No recommendations available'}
+    </Text>
+  ), [searchQuery]);
 
   return (
     <View style={styles.container}>
@@ -120,18 +148,7 @@ const RecommendedPostsScreen = ({ navigation }) => {
         <View style={styles.historyContainer}>
           <Text style={styles.sectionTitle}>Recent Searches</Text>
           <View style={styles.historyItemsContainer}>
-            {searchHistory.slice(0, 5).map((item, index) => (
-              <TouchableOpacity 
-                key={index} 
-                style={styles.historyItem}
-                onPress={() => {
-                  setSearchQuery(item);
-                  setShowSearchResults(true);
-                }}
-              >
-                <Text style={styles.historyText}>{item}</Text>
-              </TouchableOpacity>
-            ))}
+            {historyItems}
           </View>
         </View>
       )}
@@ -148,19 +165,15 @@ const RecommendedPostsScreen = ({ navigation }) => {
         <FlatList
           data={postsToShow}
           renderItem={renderPostItem}
-          keyExtractor={item => item.id.toString()}
+          keyExtractor={keyExtractor}
           contentContainerStyle={styles.listContent}
-          ListEmptyComponent={
-            <Text style={styles.emptyText}>
-              {searchQuery 
-                ? 'No posts found matching your search' 
-                : 'No recommendations available'}
-            </Text>
-          }
+          ListEmptyComponent={emptyComponent}
+          initialNumToRender={10}
+          maxToRenderPerBatch={10}
+          windowSize={21}
+          removeClippedSubviews={true}
         />
       )}
-
-
     </View>
   );
 };
@@ -179,6 +192,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     marginVertical: 16,
     elevation: 2,
+    fontFamily:fonts.normal
   },
   searchIcon: {
     marginRight: 8,
@@ -189,6 +203,7 @@ const styles = StyleSheet.create({
     height: 48,
     color: '#333',
     fontSize: 16,
+    fontFamily:fonts.normal
   },
   historyContainer: {
     marginBottom: 16,
@@ -208,12 +223,14 @@ const styles = StyleSheet.create({
   historyText: {
     color: '#333',
     fontSize: 12,
+    fontFamily:fonts.normal
   },
   sectionTitle: {
     fontSize: 18,
     color: '#FFFFFF',
     marginBottom: 12,
     marginLeft: 8,
+    fontFamily:fonts.medium
   },
   postCard: {
     backgroundColor: 'rgba(255, 255, 255, 0.05)',
@@ -235,18 +252,21 @@ const styles = StyleSheet.create({
   },
   username: {
     fontSize: 14,
-    fontWeight: '600',
+
     color: '#FFFFFF',
+    fontFamily:fonts.normal
   },
   title: {
     fontSize: 16,
     color: '#FFFFFF',
     marginBottom: 8,
+    fontFamily:fonts.medium
   },
   body: {
     fontSize: 14,
     color: '#FFFFFF',
     marginBottom: 12,
+    fontFamily:fonts.normal,
     lineHeight: 20,
   },
   reactionContainer: {
@@ -261,6 +281,7 @@ const styles = StyleSheet.create({
     marginLeft: 4,
     fontSize: 14,
     color: '#FFFFFF',
+    fontFamily:fonts.normal
   },
   listContent: {
     paddingBottom: 16,
@@ -272,7 +293,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 40,
     color: '#FFFFFF',
+    fontFamily:fonts.normal
   },
 });
 
-export default RecommendedPostsScreen;
+export default React.memo(RecommendedPostsScreen);

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -9,6 +9,7 @@ import {
   TouchableOpacity,
   Image
 } from 'react-native';
+
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { useGetPostsQuery } from '../store/postApi';
 import { fonts } from '../utils/fontsconfig';
@@ -29,27 +30,27 @@ const HomeScreen = ({ navigation }) => {
   const total = postsData?.total || 0;
   const canLoadMore = posts.length < total;
 
-  const handleRefresh = () => {
+  const handleRefresh = useCallback(() => {
     refetch();
     setPage(1);
-  };
+  }, [refetch]);
 
-  const loadMore = () => {
+  const loadMore = useCallback(() => {
     if (canLoadMore && !isFetching) {
       setPage(prev => prev + 1);
     }
-  };
+  }, [canLoadMore, isFetching]);
 
-  const renderPost = ({ item }) => (
+  const renderPost = useCallback(({ item }) => (
     <TouchableOpacity 
       style={styles.postCard}
       onPress={() => navigation.navigate('PostDetail', { postId: item.id })}
       activeOpacity={0.8}
     >
       <View style={styles.postHeader}>
-        <Image 
-          source={{ uri: `https://i.pravatar.cc/150?img=${item.userId}` }} 
-          style={styles.avatar} 
+        <Image
+          source={{ uri: `https://i.pravatar.cc/150?img=${item.userId}` }}
+          style={styles.avatar}
         />
         <Text style={styles.username}>User {item.userId}</Text>
       </View>
@@ -72,33 +73,44 @@ const HomeScreen = ({ navigation }) => {
         </View>
       </View>
     </TouchableOpacity>
-  );
+  ), [navigation]);
+
+  const keyExtractor = useCallback(item => item.id.toString(), []);
+
+  const refreshControl = useMemo(() => (
+    <RefreshControl
+      refreshing={isFetching}
+      onRefresh={handleRefresh}
+      colors={['#fff']}
+      tintColor="#fff"
+    />
+  ), [isFetching, handleRefresh]);
+
+  const listFooterComponent = useMemo(() => (
+    (isLoading || isFetching) ? <ActivityIndicator size="small" color="#BB86FC" /> : null
+  ), [isLoading, isFetching]);
+
+  const listHeaderComponent = useMemo(() => (
+    <Text style={styles.feedTitle}>Latest Posts</Text>
+  ), []);
 
   return (
     <View style={styles.container}>
       <FlatList
         data={posts}
         renderItem={renderPost}
-        keyExtractor={item => item.id.toString()}
+        keyExtractor={keyExtractor}
         onEndReached={canLoadMore ? loadMore : null}
         onEndReachedThreshold={0.5}
-        refreshControl={
-          <RefreshControl
-            refreshing={isFetching}
-            onRefresh={handleRefresh}
-            colors={['#fff']}
-            tintColor="#fff"
-          />
-        }
-        ListFooterComponent={
-          (isLoading || isFetching) && <ActivityIndicator size="small" color="#BB86FC" />
-        }
+        refreshControl={refreshControl}
+        ListFooterComponent={listFooterComponent}
         contentContainerStyle={styles.listContent}
-        ListHeaderComponent={
-          <Text style={styles.feedTitle}>Latest Posts</Text>
-        }
+        ListHeaderComponent={listHeaderComponent}
+        initialNumToRender={10}
+        maxToRenderPerBatch={10}
+        windowSize={21}
+        removeClippedSubviews={true}
       />
-     
     </View>
   );
 };
@@ -114,18 +126,16 @@ const styles = StyleSheet.create({
   },
   feedTitle: {
     fontSize: 22,
-   
     color: '#FFFFFF',
     marginVertical: 16,
     marginLeft: 8,
-    fontFamily:fonts.medium
+    fontFamily: fonts.medium
   },
   postCard: {
     backgroundColor: 'rgba(255, 255, 255, 0.05)',
     borderRadius: 12,
     padding: 16,
     marginBottom: 16,
-    
   },
   postHeader: {
     flexDirection: 'row',
@@ -144,7 +154,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: '#E1E1E1',
-    fontFamily:fonts.medium
+    fontFamily: fonts.medium
   },
   title: {
     fontSize: 16,
@@ -157,7 +167,7 @@ const styles = StyleSheet.create({
     color: '#B0B0B0',
     marginBottom: 12,
     lineHeight: 20,
-    fontFamily:fonts.medium
+    fontFamily: fonts.medium
   },
   reactionContainer: {
     flexDirection: 'row',
@@ -171,8 +181,8 @@ const styles = StyleSheet.create({
     marginLeft: 4,
     fontSize: 14,
     color: '#B0B0B0',
-    fontFamily:fonts.medium
+    fontFamily: fonts.medium
   },
 });
 
-export default HomeScreen;
+export default React.memo(HomeScreen);
